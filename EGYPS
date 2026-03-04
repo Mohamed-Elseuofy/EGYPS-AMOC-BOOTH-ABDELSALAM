@@ -1,0 +1,2313 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CFP Booth – Dynamic Model (v1.1)</title>
+
+  <!-- Chart.js (allowed) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#f6f8fb;
+      --card:#ffffff;
+      --text:#142033;
+      --muted:#5b6b84;
+      --border:#d9e2ef;
+      --shadow:0 10px 25px rgba(10,30,60,.07);
+
+      --input:#d9efff;     /* light blue */
+      --example:#eeeeee;   /* light gray */
+      --kpi:#fff4bf;       /* light yellow */
+      --warn:#ffd7d7;      /* light red */
+      --locked:#ffffff;    /* white */
+
+      --nav:#0f2940;
+      --nav2:#103551;
+      --accent:#1f78d1;
+
+      --ok:#0f8a3b;
+      --bad:#b42318;
+      --mid:#b54708;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color:var(--text);
+      background:var(--bg);
+    }
+
+    /* Header */
+    header{
+      position:sticky;
+      top:0;
+      z-index:50;
+      background:linear-gradient(180deg,#ffffff,rgba(255,255,255,.92));
+      backdrop-filter:saturate(1.2) blur(6px);
+      border-bottom:1px solid var(--border);
+    }
+    .header-inner{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding:10px 14px;
+      max-width:1400px;
+      margin:0 auto;
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      min-width:280px;
+    }
+    .logo-box{
+      width:46px;height:46px;
+      border:1px dashed #9fb3cc;
+      border-radius:10px;
+      background:#f2f6fb;
+      display:grid;
+      place-items:center;
+      overflow:hidden;
+    }
+    .logo-box img{ width:100%; height:100%; object-fit:contain; }
+    .brand-title{
+      display:flex;
+      flex-direction:column;
+      line-height:1.15;
+    }
+    .brand-title b{ font-size:14px; }
+    .brand-title span{ font-size:12px;color:var(--muted); }
+
+    .header-right{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+    .event-name{
+      padding:8px 10px;
+      border:1px solid var(--border);
+      border-radius:10px;
+      background:#fff;
+      min-width:260px;
+      max-width:520px;
+      box-shadow: 0 2px 8px rgba(10,30,60,.05);
+    }
+    .event-name .label{ font-size:11px;color:var(--muted); }
+    .event-name .value{ font-size:14px;font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+    .top-actions{
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+
+    button, .btn{
+      border:1px solid var(--border);
+      background:#fff;
+      border-radius:10px;
+      padding:8px 10px;
+      cursor:pointer;
+      font-weight:600;
+      color:var(--text);
+      box-shadow: 0 2px 8px rgba(10,30,60,.05);
+    }
+    button:hover, .btn:hover{ border-color:#b9c8dd; }
+    button.primary{
+      background:var(--accent);
+      color:#fff;
+      border-color:transparent;
+    }
+    button.danger{
+      background:#fff;
+      color:var(--bad);
+      border-color:#f0b4b4;
+    }
+    button.small{
+      padding:6px 8px;
+      border-radius:9px;
+      font-size:12px;
+    }
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background:#fff;
+      font-size:12px;
+      color:var(--muted);
+    }
+
+    /* Layout */
+    .app{
+      max-width:1400px;
+      margin:0 auto;
+      display:grid;
+      grid-template-columns: 270px 1fr;
+      gap:14px;
+      padding:14px;
+    }
+    aside{
+      position:sticky;
+      top:74px;
+      align-self:start;
+      border-radius:14px;
+      background:linear-gradient(180deg,var(--nav),var(--nav2));
+      color:#fff;
+      box-shadow:var(--shadow);
+      padding:10px;
+      height:calc(100vh - 96px);
+      overflow:auto;
+    }
+    .nav-title{
+      font-size:12px;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+      opacity:.75;
+      padding:10px 10px 6px;
+    }
+    .nav-btn{
+      width:100%;
+      text-align:left;
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,.14);
+      background:rgba(255,255,255,.06);
+      color:#fff;
+      cursor:pointer;
+      font-weight:700;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      margin:6px 0;
+    }
+    .nav-btn:hover{ background:rgba(255,255,255,.12); }
+    .nav-btn.active{
+      background:#ffffff;
+      color:var(--nav);
+      border-color:transparent;
+    }
+    .nav-sub{
+      font-weight:600;
+      font-size:12px;
+      opacity:.9;
+    }
+
+    main{
+      min-width:0;
+    }
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:14px;
+      box-shadow:var(--shadow);
+      padding:14px;
+    }
+    .card + .card{ margin-top:14px; }
+
+    .grid{
+      display:grid;
+      gap:12px;
+    }
+    .grid.cols-2{ grid-template-columns: 1fr 1fr; }
+    .grid.cols-3{ grid-template-columns: 1fr 1fr 1fr; }
+    .grid.cols-4{ grid-template-columns: 1fr 1fr 1fr 1fr; }
+    @media (max-width: 980px){
+      .app{ grid-template-columns: 1fr; }
+      aside{ position:relative; top:0; height:auto; }
+      .grid.cols-2,.grid.cols-3,.grid.cols-4{ grid-template-columns: 1fr; }
+      .event-name{ min-width: 180px; }
+    }
+
+    .section-title{
+      display:flex;
+      align-items:baseline;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom:10px;
+    }
+    .section-title h2{
+      margin:0;
+      font-size:16px;
+    }
+    .section-title .hint{
+      color:var(--muted);
+      font-size:12px;
+    }
+
+    /* Inputs */
+    label{
+      font-size:12px;
+      color:var(--muted);
+      display:block;
+      margin-bottom:6px;
+    }
+    input[type="text"], input[type="number"], input[type="date"], select, textarea{
+      width:100%;
+      padding:8px 10px;
+      border:1px solid var(--border);
+      border-radius:10px;
+      font-size:13px;
+      outline:none;
+      background:var(--input);
+    }
+    textarea{ min-height:38px; resize:vertical; }
+    input:focus, select:focus, textarea:focus{ border-color:#9fb9d8; box-shadow: 0 0 0 3px rgba(31,120,209,.12); }
+
+    .field.locked input, .field.locked select, .field.locked textarea{
+      background:var(--locked);
+    }
+    .field.example input, .field.example select, .field.example textarea{
+      background:var(--example);
+    }
+    .field.warn input, .field.warn select, .field.warn textarea{
+      background:var(--warn);
+      border-color:#f0b4b4;
+    }
+
+    .row{
+      display:grid;
+      gap:10px;
+      grid-template-columns: 1fr 1fr;
+      align-items:end;
+    }
+    .row3{ grid-template-columns: 1fr 1fr 1fr; }
+    .row4{ grid-template-columns: 1fr 1fr 1fr 1fr; }
+
+    .muted{ color:var(--muted); font-size:12px; }
+
+    /* Tables */
+    .table-wrap{
+      overflow:auto;
+      border:1px solid var(--border);
+      border-radius:12px;
+    }
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      min-width: 1100px;
+      background:#fff;
+    }
+    th, td{
+      border-bottom:1px solid var(--border);
+      padding:8px 8px;
+      vertical-align:top;
+      font-size:12px;
+    }
+    th{
+      position:sticky;
+      top:0;
+      background:#f3f6fb;
+      z-index:2;
+      text-align:left;
+      color:#243856;
+      font-size:11px;
+      letter-spacing:.02em;
+    }
+    tr:last-child td{ border-bottom:none; }
+    td .cell{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    .cell .mini{
+      font-size:11px;
+      color:var(--muted);
+      line-height:1.2;
+    }
+    .nowrap{ white-space:nowrap; }
+    .right{ text-align:right; }
+    .center{ text-align:center; }
+
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:4px 8px;
+      border-radius:999px;
+      font-weight:800;
+      font-size:11px;
+      border:1px solid var(--border);
+      background:#fff;
+      white-space:nowrap;
+    }
+    .badge.ok{ color:var(--ok); border-color:#b7e3c6; background:#ecfbf1; }
+    .badge.bad{ color:var(--bad); border-color:#f0b4b4; background:#fff0f0; }
+    .badge.mid{ color:var(--mid); border-color:#f5d2b7; background:#fff6ef; }
+
+    /* KPIs */
+    .kpis{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:10px;
+    }
+    .kpi{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:12px;
+      background:var(--kpi);
+      box-shadow: 0 6px 18px rgba(10,30,60,.06);
+      min-height:86px;
+    }
+    .kpi .label{ font-size:12px;color:var(--muted); }
+    .kpi .value{ font-size:20px; font-weight:900; margin-top:4px; }
+    .kpi .sub{ font-size:12px;color:var(--muted); margin-top:2px; }
+    @media (max-width: 980px){
+      .kpis{ grid-template-columns: 1fr 1fr; }
+    }
+
+    .split{
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap:12px;
+    }
+    @media (max-width: 980px){ .split{ grid-template-columns:1fr; } }
+
+    .toolbar{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      margin:10px 0 0;
+    }
+
+    .help{
+      padding:10px 12px;
+      border:1px solid var(--border);
+      background:#f8fbff;
+      border-radius:12px;
+      color:#264064;
+      font-size:12px;
+      line-height:1.35;
+    }
+
+    .tiny{
+      font-size:11px;
+      color:var(--muted);
+    }
+
+    .footer-note{
+      margin-top:10px;
+      color:var(--muted);
+      font-size:12px;
+      display:flex;
+      gap:8px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+
+    .toggle{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      padding:6px 10px;
+      border:1px solid var(--border);
+      border-radius:12px;
+      background:#fff;
+    }
+    .toggle input{ width:auto; }
+    .sep{ opacity:.35; }
+  </style>
+</head>
+
+<body>
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="logo-box" title="Logo (click to upload)">
+        <img id="logoImg" alt="" style="display:none" />
+        <span id="logoPlaceholder" class="muted">LOGO</span>
+      </div>
+      <div class="brand-title">
+        <b>CFP Booth – Dynamic Model</b>
+        <span>Single-page calculator • inputs + EF DB + calculations + dashboard</span>
+      </div>
+      <input id="logoInput" type="file" accept="image/*" style="display:none" />
+    </div>
+
+    <div class="header-right">
+      <div class="event-name">
+        <div class="label">Event / Project</div>
+        <div class="value" id="hdrEventName">—</div>
+      </div>
+
+      <div class="top-actions">
+        <button class="small" id="btnExportJSON" title="Export Inputs + EF DB + Assumptions to JSON">Export JSON</button>
+        <button class="small" id="btnImportJSON" title="Import JSON to restore state">Import JSON</button>
+        <button class="small" id="btnReset" title="Reset to default template (local only)">Reset</button>
+        <input id="importFile" type="file" accept="application/json" style="display:none" />
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="app">
+  <aside>
+    <div class="nav-title">Sheets</div>
+    <button class="nav-btn active" data-tab="tab-input">
+      <span>01_Input_Data</span>
+      <span class="nav-sub">Activity lines</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-ef">
+      <span>02_EF_Database</span>
+      <span class="nav-sub">EF lookup</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-calc">
+      <span>03_Calculations</span>
+      <span class="nav-sub">Locked outputs</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-dash">
+      <span>04_Summary_Dashboard</span>
+      <span class="nav-sub">KPIs + pie</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-assum">
+      <span>05_Assumptions_References</span>
+      <span class="nav-sub">Controls + conversions</span>
+    </button>
+
+    <div class="nav-title" style="margin-top:10px;">Model QA</div>
+    <div class="help" id="qaPanel">
+      <div style="font-weight:800;margin-bottom:6px;">QA flags applied per line:</div>
+      <div>• Missing EF_ID</div>
+      <div>• Missing EF value / EF_ID not found</div>
+      <div>• Unit mismatch (no conversion)</div>
+      <div>• Zero/negative qty (or blank)</div>
+      <div>• EF Placeholder (Status=Placeholder)</div>
+      <div>• OK</div>
+      <div class="tiny" style="margin-top:6px;">Dashboard totals include only <b>OK</b> lines by default.</div>
+    </div>
+
+    <div class="footer-note">
+      <span class="pill">v<span id="modelVersionPill">1.1</span></span>
+      <span class="pill">Autosave: localStorage</span>
+    </div>
+  </aside>
+
+  <main>
+    <!-- 01_Input_Data -->
+    <section id="tab-input" class="tab card">
+      <div class="section-title">
+        <h2>01_Input_Data</h2>
+        <div class="hint">Project info + activity data (editable). Inputs are stored in localStorage.</div>
+      </div>
+
+      <div class="grid cols-2">
+        <div class="card" style="box-shadow:none;border-radius:12px;">
+          <div class="section-title">
+            <h2 style="font-size:14px;margin:0;">Project Info</h2>
+            <div class="hint">Units shown inline</div>
+          </div>
+
+          <div class="grid" style="gap:10px;">
+            <div class="row row3">
+              <div class="field">
+                <label>Event / Project Name</label>
+                <input type="text" data-bind="project.eventName" placeholder="e.g., Expo 2026 – Booth A12" />
+              </div>
+
+              <div class="field">
+                <label>Booth Area (m²)</label>
+                <input type="number" step="0.01" min="0" data-bind="project.boothArea_m2" />
+              </div>
+
+              <div class="field">
+                <label>Days (days)</label>
+                <input type="number" step="1" min="0" data-bind="project.days" />
+              </div>
+            </div>
+
+            <div class="row row3">
+              <div class="field">
+                <label>Region Label</label>
+                <input type="text" data-bind="project.regionLabel" placeholder="e.g., Egypt / Cairo" />
+              </div>
+
+              <div class="field locked">
+                <label>Model Totals Rule</label>
+                <input type="text" value="Totals include Include=Y AND QA=OK (default)" disabled />
+              </div>
+
+              <div class="field">
+                <label>Category Controls (VIP)</label>
+                <div style="display:flex;gap:8px;">
+                  <input type="text" id="newCategoryText" placeholder="Add new category…" />
+                  <button class="small primary" id="btnAddCategory">Add</button>
+                </div>
+                <div class="tiny" style="margin-top:6px;">New categories instantly appear in Category dropdowns.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="box-shadow:none;border-radius:12px;">
+          <div class="section-title">
+            <h2 style="font-size:14px;margin:0;">Quick Status</h2>
+            <div class="hint">Live from calculations</div>
+          </div>
+
+          <div class="kpis" style="grid-template-columns:1fr 1fr;">
+            <div class="kpi">
+              <div class="label">Total CFP (kgCO2e)</div>
+              <div class="value" id="kpiTotalKg">0</div>
+              <div class="sub">OK lines only</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Total CFP (tCO2e)</div>
+              <div class="value" id="kpiTotalT">0</div>
+              <div class="sub">kg/1000</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Included lines (Include=Y)</div>
+              <div class="value" id="kpiIncludedCount">0</div>
+              <div class="sub">All included</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Lines with issues</div>
+              <div class="value" id="kpiIssuesCount">0</div>
+              <div class="sub">Include=Y & QA≠OK</div>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="toggle" title="If enabled, totals include non-OK lines too (not Excel-default)">
+              <input id="toggleIncludeNonOk" type="checkbox" />
+              <label for="toggleIncludeNonOk" style="margin:0;color:var(--text);font-weight:800;">Include non-OK in totals</label>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="small" id="btnAddActivity">Add row</button>
+              <button class="small danger" id="btnRemoveSelectedActivity">Remove selected</button>
+            </div>
+          </div>
+
+          <div class="tiny" style="margin-top:10px;">
+            Tip: Choose an EF_ID to auto-fill EF unit + EF value; emissions compute instantly.
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="box-shadow:none;border-radius:12px;margin-top:12px;">
+        <div class="section-title">
+          <h2 style="font-size:14px;margin:0;">Activity Lines</h2>
+          <div class="hint">Editable table (light blue inputs). Example rows appear light gray.</div>
+        </div>
+        <div class="table-wrap">
+          <table id="tblActivities"></table>
+        </div>
+        <div class="footer-note">
+          <span class="pill">User inputs: light blue</span>
+          <span class="pill">Example: light gray</span>
+          <span class="pill">Locked: white</span>
+          <span class="pill" style="background:var(--warn);border-color:#f0b4b4;color:#6d2a2a;">Warnings: light red</span>
+          <span class="pill" style="background:var(--kpi);">KPIs: light yellow</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02_EF_Database -->
+    <section id="tab-ef" class="tab card" style="display:none;">
+      <div class="section-title">
+        <h2>02_EF_Database</h2>
+        <div class="hint">EF records + sources. EF_ID must be unique (validated).</div>
+      </div>
+
+      <div class="grid cols-2">
+        <div class="card" style="box-shadow:none;border-radius:12px;">
+          <div class="section-title">
+            <h2 style="font-size:14px;margin:0;">EF Tools</h2>
+            <div class="hint">Search + add/remove</div>
+          </div>
+
+          <div class="row row3">
+            <div class="field">
+              <label>Search / Filter (any field)</label>
+              <input type="text" id="efSearch" placeholder="Type to filter EF table…" />
+            </div>
+            <div class="field">
+              <label>New EF_ID (optional)</label>
+              <input type="text" id="newEfIdText" placeholder="e.g., EF_ELEC_GRID_EG_2024" />
+            </div>
+            <div class="field">
+              <label>Actions</label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="small primary" id="btnAddEF">Add EF row</button>
+                <button class="small danger" id="btnRemoveSelectedEF">Remove selected</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="help" style="margin-top:10px;">
+            <b>EF References (required fields):</b><br/>
+            Source name + Year + URL + Date accessed + Status (Approved/Placeholder).<br/>
+            <span class="tiny">Placeholder EFs compute emissions but are flagged and excluded from default totals.</span>
+          </div>
+        </div>
+
+        <div class="card" style="box-shadow:none;border-radius:12px;">
+          <div class="section-title">
+            <h2 style="font-size:14px;margin:0;">EF Validation</h2>
+            <div class="hint">Live checks</div>
+          </div>
+
+          <div class="help" id="efValidationPanel">
+            —<br/>
+          </div>
+
+          <div class="tiny" style="margin-top:8px;">
+            Update-safe: Activity lines reference EF by EF_ID; any EF edits refresh calculations instantly.
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="box-shadow:none;border-radius:12px;margin-top:12px;">
+        <div class="section-title">
+          <h2 style="font-size:14px;margin:0;">EF Database Table</h2>
+          <div class="hint">All EF fields editable (light blue)</div>
+        </div>
+        <div class="table-wrap">
+          <table id="tblEF"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03_Calculations -->
+    <section id="tab-calc" class="tab card" style="display:none;">
+      <div class="section-title">
+        <h2>03_Calculations</h2>
+        <div class="hint">Locked outputs. Mirrors Excel-style lookup + conversion + QA flags.</div>
+      </div>
+
+      <div class="help">
+        <b>Rules:</b>
+        Include≠“Y” → emissions blank/0 and QA blank • EF lookup by EF_ID • Unit conversion:
+        if Activity_Unit == EF_Unit ⇒ multiplier=1; else lookup “Activity_Unit→EF_Unit” in conversions; else Unit mismatch •
+        Qty_in_EF_Unit = Quantity × multiplier • Emissions = Qty_in_EF_Unit × EF_value •
+        QA flags as listed in the sidebar. Dashboard totals default to OK lines only.
+      </div>
+
+      <div class="card" style="box-shadow:none;border-radius:12px;margin-top:12px;">
+        <div class="section-title">
+          <h2 style="font-size:14px;margin:0;">Calculated Lines (Locked)</h2>
+          <div class="hint">White cells are non-editable outputs</div>
+        </div>
+        <div class="table-wrap">
+          <table id="tblCalc"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04_Summary_Dashboard -->
+    <section id="tab-dash" class="tab card" style="display:none;">
+      <div class="section-title">
+        <h2>04_Summary_Dashboard</h2>
+        <div class="hint">KPIs + category breakdown + pie chart.</div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="label">Total CFP (kgCO2e)</div>
+          <div class="value" id="dashTotalKg">0</div>
+          <div class="sub" id="dashTotalRule">OK lines only</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Total CFP (tCO2e)</div>
+          <div class="value" id="dashTotalT">0</div>
+          <div class="sub">kg/1000</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Included lines count</div>
+          <div class="value" id="dashIncluded">0</div>
+          <div class="sub">Include=Y</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Lines with issues</div>
+          <div class="value" id="dashIssues">0</div>
+          <div class="sub">Include=Y & QA≠OK</div>
+        </div>
+      </div>
+
+      <div class="split" style="margin-top:12px;">
+        <div class="card" style="box-shadow:none;border-radius:12px;">
+          <div class="section-title">
+            <h2 style="font-size:14px;margin:0;">Emissions by Category</h2>
+            <div class="hint">Share % based on total in scope</div>
+          </div>
+          <div class="table-wrap">
+            <table id="tblByCategory" style="min-width:720px;"></table>
+          </div>
+          <div class="toolbar">
+            <div class="muted">Export options</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="small" id="btnExportSummaryCSV">Export Summary CSV</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="box-shadow:none;border-radius:12px;">
+          <div class="section-title">
+            <h2 style="font-size:14px;margin:0;">Category Shares (Pie)</h2>
+            <div class="hint">Live chart</div>
+          </div>
+          <canvas id="pieCanvas" height="260" style="max-width:100%;"></canvas>
+          <div class="tiny" id="pieNote" style="margin-top:8px;color:var(--muted);"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05_Assumptions_References -->
+    <section id="tab-assum" class="tab card" style="display:none;">
+      <div class="section-title">
+        <h2>05_Assumptions_References</h2>
+        <div class="hint">Controls (transparent assumptions) + unit conversions table.</div>
+      </div>
+
+      <div class="grid cols-2">
+        <div class="card" style="box-shadow:none;border-radius:12px;">
+          <div class="section-title">
+            <h2 style="font-size:14px;margin:0;">Controls</h2>
+            <div class="hint">Separate from activity data</div>
+          </div>
+
+          <div class="grid" style="gap:10px;">
+            <div class="row row2">
+              <div class="field example">
+                <label>Model Version</label>
+                <input type="text" data-bind="assumptions.modelVersion" />
+              </div>
+              <div class="field example">
+                <label>Reporting Year</label>
+                <input type="number" step="1" min="1900" max="2100" data-bind="assumptions.reportingYear" />
+              </div>
+            </div>
+
+            <div class="row row2">
+              <div class="field example">
+                <label>EF Dataset Name</label>
+                <input type="text" data-bind="assumptions.efDatasetName" />
+              </div>
+              <div class="field example">
+                <label>EF Access Date</label>
+                <input type="date" data-bind="assumptions.efAccessDate" />
+              </div>
+            </div>
+
+            <div class="help">
+              <b>Assumptions / Controls</b><br/>
+              Keep versioning, dates, and dataset details here. EF sources are stored per EF record in the EF Database.
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="box-shadow:none;border-radius:12px;">
+          <div class="section-title">
+            <h2 style="font-size:14px;margin:0;">Unit Conversions</h2>
+            <div class="hint">Keys like “kg→tonnes”, “Wh→kWh”</div>
+          </div>
+          <div class="toolbar" style="margin-top:0;">
+            <div class="muted">Add / Remove conversions</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="small primary" id="btnAddConv">Add conversion</button>
+              <button class="small danger" id="btnRemoveSelectedConv">Remove selected</button>
+            </div>
+          </div>
+          <div class="table-wrap" style="margin-top:10px;">
+            <table id="tblConv" style="min-width:820px;"></table>
+          </div>
+          <div class="tiny" style="margin-top:8px;">
+            Conversion logic: if Activity_Unit != EF_Unit, multiplier is looked up by exact unit pair.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* =========================
+   CFP Booth Dynamic Model – v1.1 (vanilla JS)
+   ========================= */
+
+(() => {
+  const LS_KEY = "CFP_Booth_Dynamic_Model_v1_1_state";
+
+  // Typical categories (VIP) + allow adding custom
+  const BASE_CATEGORIES = [
+    "Materials",
+    "Transportation",
+    "Electricity",
+    "Fuel",
+    "Printing",
+    "Waste",
+    "Staff travel",
+    "Other"
+  ];
+
+  const TODAY_ISO = () => {
+    const d = new Date();
+    const z = new Date(d.getTime() - d.getTimezoneOffset()*60000);
+    return z.toISOString().slice(0,10);
+  };
+
+  const uid = () => Math.random().toString(16).slice(2) + "-" + Date.now().toString(16);
+
+  const clampStr = (v, max=4000) => (v ?? "").toString().slice(0, max);
+
+  const num = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : NaN;
+  };
+
+  const fmt = (n, dp=2) => {
+    if (!Number.isFinite(n)) return "—";
+    return n.toLocaleString(undefined, { maximumFractionDigits: dp, minimumFractionDigits: dp });
+  };
+
+  const fmt0 = (n) => {
+    if (!Number.isFinite(n)) return "—";
+    return n.toLocaleString(undefined, { maximumFractionDigits: 0 });
+  };
+
+  const normUnit = (u) => (u ?? "").toString().trim().toLowerCase();
+
+  const safeLower = (s) => (s ?? "").toString().toLowerCase();
+
+  const deepClone = (x) => JSON.parse(JSON.stringify(x));
+
+  const defaultState = () => ({
+    ui: {
+      activeTab: "tab-input",
+      includeNonOkTotals: false,
+      efSearch: "",
+      selectedActivityIds: [],
+      selectedEfRowIds: [],
+      selectedConvIds: [],
+    },
+    project: {
+      eventName: "Example Expo 2026 – Booth A12",
+      boothArea_m2: 36,
+      days: 3,
+      regionLabel: "Egypt / Cairo",
+      logoDataUrl: ""
+    },
+    assumptions: {
+      modelVersion: "1.1",
+      efDatasetName: "Template EF set (placeholder + approved mix)",
+      efAccessDate: TODAY_ISO(),
+      reportingYear: new Date().getFullYear()
+    },
+    categories: [...BASE_CATEGORIES],
+    conversions: [
+      { _id: uid(), fromUnit: "kg", toUnit: "tonnes", multiplier: 0.001, notes: "kg → t" },
+      { _id: uid(), fromUnit: "tonnes", toUnit: "kg", multiplier: 1000, notes: "t → kg" },
+      { _id: uid(), fromUnit: "Wh", toUnit: "kWh", multiplier: 0.001, notes: "Wh → kWh" },
+      { _id: uid(), fromUnit: "kWh", toUnit: "Wh", multiplier: 1000, notes: "kWh → Wh" },
+      { _id: uid(), fromUnit: "g", toUnit: "kg", multiplier: 0.001, notes: "g → kg" },
+      { _id: uid(), fromUnit: "kg", toUnit: "g", multiplier: 1000, notes: "kg → g" },
+    ],
+    efDatabase: [
+      {
+        _id: uid(),
+        EF_ID: "EF_ELEC_GRID_EG_2024",
+        Category: "Electricity",
+        Subcategory: "Grid electricity",
+        Activity_Unit: "kWh",
+        EF_kgCO2e_per_unit: 0.5,
+        Region: "Egypt",
+        Scope: "Scope 2",
+        Source: "Example grid factor",
+        Year: 2024,
+        URL: "https://example.com/ef-grid",
+        Date_Accessed: TODAY_ISO(),
+        Status: "Placeholder",
+        Notes: "Replace with approved source for your reporting."
+      },
+      {
+        _id: uid(),
+        EF_ID: "EF_PAPER_A4_2023",
+        Category: "Printing",
+        Subcategory: "A4 paper",
+        Activity_Unit: "kg",
+        EF_kgCO2e_per_unit: 1.1,
+        Region: "Global",
+        Scope: "Scope 3",
+        Source: "Example LCA dataset",
+        Year: 2023,
+        URL: "https://example.com/ef-paper",
+        Date_Accessed: TODAY_ISO(),
+        Status: "Approved",
+        Notes: ""
+      },
+      {
+        _id: uid(),
+        EF_ID: "EF_TRUCK_FREIGHT_2022",
+        Category: "Transportation",
+        Subcategory: "Truck freight",
+        Activity_Unit: "tonne-km",
+        EF_kgCO2e_per_unit: 0.12,
+        Region: "Global",
+        Scope: "Scope 3",
+        Source: "Example freight factor",
+        Year: 2022,
+        URL: "https://example.com/ef-freight",
+        Date_Accessed: TODAY_ISO(),
+        Status: "Approved",
+        Notes: ""
+      }
+    ],
+    activities: [
+      {
+        _id: uid(),
+        Line_ID: 1,
+        Selected: false,
+        Include: "Y",
+        Category: "Electricity",
+        Subcategory: "Lighting",
+        Activity_Name: "Booth electricity use",
+        Quantity: 240,
+        Activity_Unit: "kWh",
+        EF_ID: "EF_ELEC_GRID_EG_2024",
+        Data_Type: "Example",
+        Notes: "Example quantity (replace with actual meter estimate)."
+      },
+      {
+        _id: uid(),
+        Line_ID: 2,
+        Selected: false,
+        Include: "Y",
+        Category: "Printing",
+        Subcategory: "Handouts",
+        Activity_Name: "Printed brochures",
+        Quantity: 15,
+        Activity_Unit: "kg",
+        EF_ID: "EF_PAPER_A4_2023",
+        Data_Type: "Example",
+        Notes: ""
+      },
+      {
+        _id: uid(),
+        Line_ID: 3,
+        Selected: false,
+        Include: "N",
+        Category: "Transportation",
+        Subcategory: "Freight",
+        Activity_Name: "Freight shipment",
+        Quantity: 120,
+        Activity_Unit: "tonne-km",
+        EF_ID: "EF_TRUCK_FREIGHT_2022",
+        Data_Type: "Estimated",
+        Notes: "Excluded (Include=N)."
+      }
+    ]
+  });
+
+  let state = loadState();
+
+  // Chart instance
+  let pieChart = null;
+
+  // Elements
+  const el = {
+    navBtns: [...document.querySelectorAll(".nav-btn")],
+    tabs: [...document.querySelectorAll(".tab")],
+    hdrEventName: document.getElementById("hdrEventName"),
+    modelVersionPill: document.getElementById("modelVersionPill"),
+    logoBox: document.querySelector(".logo-box"),
+    logoInput: document.getElementById("logoInput"),
+    logoImg: document.getElementById("logoImg"),
+    logoPlaceholder: document.getElementById("logoPlaceholder"),
+
+    btnExportJSON: document.getElementById("btnExportJSON"),
+    btnImportJSON: document.getElementById("btnImportJSON"),
+    importFile: document.getElementById("importFile"),
+    btnReset: document.getElementById("btnReset"),
+
+    newCategoryText: document.getElementById("newCategoryText"),
+    btnAddCategory: document.getElementById("btnAddCategory"),
+
+    tblActivities: document.getElementById("tblActivities"),
+    btnAddActivity: document.getElementById("btnAddActivity"),
+    btnRemoveSelectedActivity: document.getElementById("btnRemoveSelectedActivity"),
+
+    efSearch: document.getElementById("efSearch"),
+    newEfIdText: document.getElementById("newEfIdText"),
+    btnAddEF: document.getElementById("btnAddEF"),
+    btnRemoveSelectedEF: document.getElementById("btnRemoveSelectedEF"),
+    tblEF: document.getElementById("tblEF"),
+    efValidationPanel: document.getElementById("efValidationPanel"),
+
+    tblCalc: document.getElementById("tblCalc"),
+
+    toggleIncludeNonOk: document.getElementById("toggleIncludeNonOk"),
+
+    // Quick status KPIs (Input tab)
+    kpiTotalKg: document.getElementById("kpiTotalKg"),
+    kpiTotalT: document.getElementById("kpiTotalT"),
+    kpiIncludedCount: document.getElementById("kpiIncludedCount"),
+    kpiIssuesCount: document.getElementById("kpiIssuesCount"),
+
+    // Dashboard
+    dashTotalKg: document.getElementById("dashTotalKg"),
+    dashTotalT: document.getElementById("dashTotalT"),
+    dashIncluded: document.getElementById("dashIncluded"),
+    dashIssues: document.getElementById("dashIssues"),
+    dashTotalRule: document.getElementById("dashTotalRule"),
+    tblByCategory: document.getElementById("tblByCategory"),
+    pieCanvas: document.getElementById("pieCanvas"),
+    pieNote: document.getElementById("pieNote"),
+    btnExportSummaryCSV: document.getElementById("btnExportSummaryCSV"),
+
+    tblConv: document.getElementById("tblConv"),
+    btnAddConv: document.getElementById("btnAddConv"),
+    btnRemoveSelectedConv: document.getElementById("btnRemoveSelectedConv"),
+  };
+
+  // Global event delegation for bound fields
+  document.body.addEventListener("input", (e) => {
+    const t = e.target;
+    const bind = t.getAttribute("data-bind");
+    if (!bind) return;
+    setByPath(bind, t.type === "number" ? (t.value === "" ? "" : Number(t.value)) : t.value);
+  });
+
+  document.body.addEventListener("change", (e) => {
+    const t = e.target;
+
+    // data-bind on select/date etc
+    const bind = t.getAttribute("data-bind");
+    if (bind) {
+      setByPath(bind, t.type === "number" ? (t.value === "" ? "" : Number(t.value)) : t.value);
+      return;
+    }
+
+    // row selection checkboxes
+    if (t.matches('input[type="checkbox"][data-select="activity"]')) {
+      const id = t.getAttribute("data-id");
+      toggleSelected("activity", id, t.checked);
+      return;
+    }
+    if (t.matches('input[type="checkbox"][data-select="ef"]')) {
+      const id = t.getAttribute("data-id");
+      toggleSelected("ef", id, t.checked);
+      return;
+    }
+    if (t.matches('input[type="checkbox"][data-select="conv"]')) {
+      const id = t.getAttribute("data-id");
+      toggleSelected("conv", id, t.checked);
+      return;
+    }
+
+    // Activity row field edits
+    if (t.matches("[data-act-id][data-act-field]")) {
+      const id = t.getAttribute("data-act-id");
+      const field = t.getAttribute("data-act-field");
+      updateActivityField(id, field, t);
+      return;
+    }
+
+    // EF row field edits
+    if (t.matches("[data-ef-row-id][data-ef-field]")) {
+      const id = t.getAttribute("data-ef-row-id");
+      const field = t.getAttribute("data-ef-field");
+      updateEfField(id, field, t);
+      return;
+    }
+
+    // Conversion row field edits
+    if (t.matches("[data-conv-id][data-conv-field]")) {
+      const id = t.getAttribute("data-conv-id");
+      const field = t.getAttribute("data-conv-field");
+      updateConvField(id, field, t);
+      return;
+    }
+  });
+
+  /* -------------------------
+     Navigation
+     ------------------------- */
+  el.navBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const tabId = btn.getAttribute("data-tab");
+      state.ui.activeTab = tabId;
+      saveAndRender();
+    });
+  });
+
+  /* -------------------------
+     Logo upload
+     ------------------------- */
+  el.logoBox.addEventListener("click", () => el.logoInput.click());
+  el.logoInput.addEventListener("change", async () => {
+    const f = el.logoInput.files?.[0];
+    if (!f) return;
+    const dataUrl = await fileToDataUrl(f);
+    state.project.logoDataUrl = dataUrl;
+    saveAndRender();
+  });
+
+  /* -------------------------
+     JSON Export/Import + Reset
+     ------------------------- */
+  el.btnExportJSON.addEventListener("click", () => exportJSON());
+  el.btnImportJSON.addEventListener("click", () => el.importFile.click());
+  el.importFile.addEventListener("change", async () => {
+    const f = el.importFile.files?.[0];
+    if (!f) return;
+    try{
+      const text = await f.text();
+      const obj = JSON.parse(text);
+      state = validateAndNormalizeImportedState(obj);
+      saveAndRender(true);
+      el.importFile.value = "";
+    } catch(err){
+      alert("Import failed: invalid JSON or incompatible structure.");
+      console.error(err);
+    }
+  });
+  el.btnReset.addEventListener("click", () => {
+    if (!confirm("Reset model to default template? This overwrites localStorage state.")) return;
+    state = defaultState();
+    saveAndRender(true);
+  });
+
+  /* -------------------------
+     VIP: Add category
+     ------------------------- */
+  el.btnAddCategory.addEventListener("click", () => {
+    const v = clampStr(el.newCategoryText.value).trim();
+    if (!v) return;
+    addCategory(v);
+    el.newCategoryText.value = "";
+  });
+
+  /* -------------------------
+     Activities add/remove
+     ------------------------- */
+  el.btnAddActivity.addEventListener("click", () => {
+    const nextLineId = (Math.max(0, ...state.activities.map(a => Number(a.Line_ID)||0)) + 1);
+    const defCat = state.categories[0] || "Other";
+    state.activities.push({
+      _id: uid(),
+      Line_ID: nextLineId,
+      Selected: false,
+      Include: "Y",
+      Category: defCat,
+      Subcategory: "",
+      Activity_Name: "",
+      Quantity: "",
+      Activity_Unit: "",
+      EF_ID: "",
+      Data_Type: "Actual",
+      Notes: ""
+    });
+    saveAndRender();
+  });
+
+  el.btnRemoveSelectedActivity.addEventListener("click", () => {
+    const sel = new Set(state.ui.selectedActivityIds);
+    if (!sel.size) return;
+    if (!confirm(`Remove ${sel.size} selected activity row(s)?`)) return;
+    state.activities = state.activities.filter(a => !sel.has(a._id));
+    state.ui.selectedActivityIds = [];
+    saveAndRender();
+  });
+
+  /* -------------------------
+     EF add/remove + search
+     ------------------------- */
+  el.efSearch.addEventListener("input", () => {
+    state.ui.efSearch = el.efSearch.value;
+    saveAndRender();
+  });
+
+  el.btnAddEF.addEventListener("click", () => {
+    const proposed = clampStr(el.newEfIdText.value).trim();
+    const base = proposed || "EF_NEW";
+    const existing = new Set(state.efDatabase.map(r => r.EF_ID));
+    let n = 1;
+    let efId = base;
+    while (existing.has(efId) || efId === "") {
+      efId = `${base}_${n++}`;
+    }
+    el.newEfIdText.value = "";
+
+    const defCat = state.categories[0] || "Other";
+    state.efDatabase.push({
+      _id: uid(),
+      EF_ID: efId,
+      Category: defCat,
+      Subcategory: "",
+      Activity_Unit: "",
+      EF_kgCO2e_per_unit: "",
+      Region: state.project.regionLabel || "",
+      Scope: "Scope 3",
+      Source: "",
+      Year: state.assumptions.reportingYear || new Date().getFullYear(),
+      URL: "",
+      Date_Accessed: state.assumptions.efAccessDate || TODAY_ISO(),
+      Status: "Placeholder",
+      Notes: ""
+    });
+    saveAndRender();
+  });
+
+  el.btnRemoveSelectedEF.addEventListener("click", () => {
+    const sel = new Set(state.ui.selectedEfRowIds);
+    if (!sel.size) return;
+    if (!confirm(`Remove ${sel.size} selected EF row(s)?`)) return;
+    state.efDatabase = state.efDatabase.filter(r => !sel.has(r._id));
+    state.ui.selectedEfRowIds = [];
+    saveAndRender();
+  });
+
+  /* -------------------------
+     Conversions add/remove
+     ------------------------- */
+  el.btnAddConv.addEventListener("click", () => {
+    state.conversions.push({ _id: uid(), fromUnit: "", toUnit: "", multiplier: "", notes: "" });
+    saveAndRender();
+  });
+
+  el.btnRemoveSelectedConv.addEventListener("click", () => {
+    const sel = new Set(state.ui.selectedConvIds);
+    if (!sel.size) return;
+    if (!confirm(`Remove ${sel.size} selected conversion(s)?`)) return;
+    state.conversions = state.conversions.filter(c => !sel.has(c._id));
+    state.ui.selectedConvIds = [];
+    saveAndRender();
+  });
+
+  /* -------------------------
+     Dashboard option toggle
+     ------------------------- */
+  el.toggleIncludeNonOk.addEventListener("change", () => {
+    state.ui.includeNonOkTotals = el.toggleIncludeNonOk.checked;
+    saveAndRender();
+  });
+
+  /* -------------------------
+     Export summary CSV
+     ------------------------- */
+  el.btnExportSummaryCSV.addEventListener("click", () => exportSummaryCSV());
+
+  /* =========================
+     Core calculations
+     ========================= */
+
+  function efByIdMap() {
+    // If duplicates exist, keep first but validation will flag duplicates.
+    const map = new Map();
+    for (const r of state.efDatabase) {
+      const k = (r.EF_ID ?? "").toString();
+      if (!k) continue;
+      if (!map.has(k)) map.set(k, r);
+    }
+    return map;
+  }
+
+  function conversionMult(fromUnit, toUnit) {
+    const f = normUnit(fromUnit);
+    const t = normUnit(toUnit);
+    if (!f || !t) return null;
+    if (f === t) return 1;
+    for (const c of state.conversions) {
+      if (normUnit(c.fromUnit) === f && normUnit(c.toUnit) === t) {
+        const m = num(c.multiplier);
+        return Number.isFinite(m) ? m : null;
+      }
+    }
+    return null;
+  }
+
+  function computeLine(line, efMap) {
+    const include = (line.Include ?? "").toString().trim().toUpperCase();
+    if (include !== "Y") {
+      return {
+        efUnit: "",
+        efValue: NaN,
+        mult: NaN,
+        qtyInEfUnit: NaN,
+        emissionsKg: NaN,
+        qa: ""
+      };
+    }
+
+    const efId = (line.EF_ID ?? "").toString().trim();
+    const qty = num(line.Quantity);
+    const actUnit = (line.Activity_Unit ?? "").toString().trim();
+
+    // QA precedence (practical): qty first, then EF_ID / EF value, then unit mismatch, then placeholder, else OK
+    if (!Number.isFinite(qty) || qty <= 0) {
+      return {
+        efUnit: "",
+        efValue: NaN,
+        mult: NaN,
+        qtyInEfUnit: NaN,
+        emissionsKg: NaN,
+        qa: "Zero/negative qty"
+      };
+    }
+
+    if (!efId) {
+      return {
+        efUnit: "",
+        efValue: NaN,
+        mult: NaN,
+        qtyInEfUnit: NaN,
+        emissionsKg: NaN,
+        qa: "Missing EF_ID"
+      };
+    }
+
+    const ef = efMap.get(efId);
+    if (!ef) {
+      return {
+        efUnit: "",
+        efValue: NaN,
+        mult: NaN,
+        qtyInEfUnit: NaN,
+        emissionsKg: NaN,
+        qa: "Missing EF value"
+      };
+    }
+
+    const efUnit = (ef.Activity_Unit ?? "").toString().trim();
+    const efValue = num(ef.EF_kgCO2e_per_unit);
+
+    if (!Number.isFinite(efValue)) {
+      return {
+        efUnit,
+        efValue: NaN,
+        mult: NaN,
+        qtyInEfUnit: NaN,
+        emissionsKg: NaN,
+        qa: "Missing EF value"
+      };
+    }
+
+    let mult = 1;
+    if (normUnit(actUnit) === normUnit(efUnit) && actUnit && efUnit) {
+      mult = 1;
+    } else {
+      const m = conversionMult(actUnit, efUnit);
+      if (!Number.isFinite(m)) {
+        return {
+          efUnit,
+          efValue,
+          mult: NaN,
+          qtyInEfUnit: NaN,
+          emissionsKg: NaN,
+          qa: "Unit mismatch"
+        };
+      }
+      mult = m;
+    }
+
+    const qtyInEfUnit = qty * mult;
+    const emissionsKg = qtyInEfUnit * efValue;
+
+    const status = (ef.Status ?? "").toString().trim();
+    const qa = (safeLower(status) === "placeholder") ? "EF Placeholder" : "OK";
+
+    return { efUnit, efValue, mult, qtyInEfUnit, emissionsKg, qa };
+  }
+
+  function computeAll() {
+    const efMap = efByIdMap();
+    const derived = state.activities.map(a => {
+      const c = computeLine(a, efMap);
+      return { ...a, __calc: c };
+    });
+
+    const includeNonOk = !!state.ui.includeNonOkTotals;
+
+    const includedLines = derived.filter(d => (d.Include ?? "").toString().trim().toUpperCase() === "Y");
+    const issueLines = includedLines.filter(d => d.__calc.qa && d.__calc.qa !== "OK");
+
+    const okLines = includedLines.filter(d => d.__calc.qa === "OK");
+    const inScopeLines = includeNonOk ? includedLines.filter(d => d.__calc.qa) : okLines;
+
+    const totalKg = inScopeLines.reduce((s, d) => s + (Number.isFinite(d.__calc.emissionsKg) ? d.__calc.emissionsKg : 0), 0);
+
+    // Category breakdown
+    const byCat = new Map();
+    for (const d of inScopeLines) {
+      const cat = (d.Category ?? "Uncategorized").toString().trim() || "Uncategorized";
+      const v = Number.isFinite(d.__calc.emissionsKg) ? d.__calc.emissionsKg : 0;
+      byCat.set(cat, (byCat.get(cat) || 0) + v);
+    }
+
+    const categories = [...byCat.entries()].map(([Category, Emissions]) => ({ Category, Emissions }))
+      .sort((a,b) => b.Emissions - a.Emissions);
+
+    return {
+      derived,
+      includedCount: includedLines.length,
+      issuesCount: issueLines.length,
+      totalKg,
+      totalT: totalKg / 1000,
+      categories
+    };
+  }
+
+  /* =========================
+     Rendering
+     ========================= */
+
+  function render() {
+    // Active tab
+    el.tabs.forEach(t => t.style.display = (t.id === state.ui.activeTab) ? "" : "none");
+    el.navBtns.forEach(b => b.classList.toggle("active", b.getAttribute("data-tab") === state.ui.activeTab));
+
+    // Header event name and model version pill
+    el.hdrEventName.textContent = (state.project.eventName || "—");
+    el.modelVersionPill.textContent = (state.assumptions.modelVersion || "1.1");
+
+    // Logo
+    if (state.project.logoDataUrl) {
+      el.logoImg.src = state.project.logoDataUrl;
+      el.logoImg.style.display = "";
+      el.logoPlaceholder.style.display = "none";
+    } else {
+      el.logoImg.style.display = "none";
+      el.logoPlaceholder.style.display = "";
+    }
+
+    // Toggle state
+    el.toggleIncludeNonOk.checked = !!state.ui.includeNonOkTotals;
+
+    // Compute all
+    const calc = computeAll();
+
+    // Quick KPIs (input tab)
+    el.kpiTotalKg.textContent = fmt0(calc.totalKg);
+    el.kpiTotalT.textContent = fmt(calc.totalT, 3);
+    el.kpiIncludedCount.textContent = fmt0(calc.includedCount);
+    el.kpiIssuesCount.textContent = fmt0(calc.issuesCount);
+
+    // Render tables
+    renderActivities(calc.derived);
+    renderEFTable();
+    renderEFValidation();
+    renderCalc(calc.derived);
+    renderDashboard(calc);
+
+    // Render conversions
+    renderConversions();
+  }
+
+  function renderActivities(derived) {
+    const units = collectKnownUnits();
+    const efOptions = collectEfIds();
+    const categories = state.categories || [];
+
+    const th = `
+      <thead>
+        <tr>
+          <th class="center nowrap">Sel</th>
+          <th class="nowrap">Line_ID</th>
+          <th class="nowrap">Include (Y/N)</th>
+          <th class="nowrap">Category</th>
+          <th class="nowrap">Subcategory</th>
+          <th class="nowrap">Activity_Name</th>
+          <th class="nowrap right">Quantity</th>
+          <th class="nowrap">Activity_Unit</th>
+          <th class="nowrap">EF_ID</th>
+          <th class="nowrap">EF Unit (auto)</th>
+          <th class="nowrap right">EF Value (kgCO2e/unit)</th>
+          <th class="nowrap">Data_Type</th>
+          <th class="nowrap">Notes</th>
+          <th class="nowrap">QA</th>
+        </tr>
+      </thead>
+    `;
+
+    const rows = derived.map(a => {
+      const qa = a.__calc.qa;
+      const isWarn = (a.Include ?? "").toString().trim().toUpperCase() === "Y" && qa && qa !== "OK";
+      const isExample = (a.Data_Type ?? "").toString().trim().toLowerCase() === "example";
+
+      const badge = qa
+        ? (qa === "OK"
+          ? `<span class="badge ok">OK</span>`
+          : (qa === "EF Placeholder"
+              ? `<span class="badge mid">${escapeHtml(qa)}</span>`
+              : `<span class="badge bad">${escapeHtml(qa)}</span>`))
+        : `<span class="tiny">—</span>`;
+
+      const efUnit = a.__calc.efUnit || "";
+      const efVal = Number.isFinite(a.__calc.efValue) ? a.__calc.efValue : NaN;
+
+      return `
+        <tr>
+          <td class="center">
+            <input type="checkbox" data-select="activity" data-id="${a._id}" ${state.ui.selectedActivityIds.includes(a._id) ? "checked" : ""}/>
+          </td>
+          <td class="field ${isExample ? "example" : ""} ${isWarn ? "warn" : ""}">
+            <input type="number" step="1" min="1" data-act-id="${a._id}" data-act-field="Line_ID" value="${escapeAttr(a.Line_ID)}"/>
+          </td>
+          <td class="field ${isExample ? "example" : ""} ${isWarn ? "warn" : ""}">
+            <select data-act-id="${a._id}" data-act-field="Include">
+              ${["Y","N"].map(v => `<option ${a.Include===v?"selected":""}>${v}</option>`).join("")}
+            </select>
+          </td>
+          <td class="field ${isExample ? "example" : ""} ${isWarn ? "warn" : ""}">
+            <select data-act-id="${a._id}" data-act-field="Category">
+              ${categories.map(c => `<option ${a.Category===c?"selected":""}>${escapeHtml(c)}</option>`).join("")}
+            </select>
+            <div class="mini">Add new via Project Info controls</div>
+          </td>
+          <td class="field ${isExample ? "example" : ""} ${isWarn ? "warn" : ""}">
+            <input type="text" data-act-id="${a._id}" data-act-field="Subcategory" value="${escapeAttr(a.Subcategory)}"/>
+          </td>
+          <td class="field ${isExample ? "example" : ""} ${isWarn ? "warn" : ""}">
+            <input type="text" data-act-id="${a._id}" data-act-field="Activity_Name" value="${escapeAttr(a.Activity_Name)}"/>
+          </td>
+          <td class="field ${isExample ? "example" : ""} ${isWarn ? "warn" : ""}">
+            <input class="right" type="number" step="0.0001" data-act-id="${a._id}" data-act-field="Quantity" value="${escapeAttr(a.Quantity)}"/>
+          </td>
+          <td class="field ${isExample ? "example" : ""} ${isWarn ? "warn" : ""}">
+            <input list="unitList" type="text" data-act-id="${a._id}" data-act-field="Activity_Unit" value="${escapeAttr(a.Activity_Unit)}" placeholder="e.g., kg, kWh"/>
+            <div class="mini">Unit</div>
+          </td>
+          <td class="field ${isExample ? "example" : ""} ${isWarn ? "warn" : ""}">
+            <select data-act-id="${a._id}" data-act-field="EF_ID">
+              <option value="">— select —</option>
+              ${efOptions.map(id => `<option value="${escapeAttr(id)}" ${a.EF_ID===id?"selected":""}>${escapeHtml(id)}</option>`).join("")}
+            </select>
+            <div class="mini">Auto-fills EF unit/value</div>
+          </td>
+          <td class="field locked">
+            <input type="text" value="${escapeAttr(efUnit)}" disabled />
+          </td>
+          <td class="field locked">
+            <input class="right" type="text" value="${Number.isFinite(efVal)? fmt(efVal,6): "—"}" disabled />
+          </td>
+          <td class="field ${isExample ? "example" : ""} ${isWarn ? "warn" : ""}">
+            <select data-act-id="${a._id}" data-act-field="Data_Type">
+              ${["Actual","Estimated","Example"].map(v => `<option ${a.Data_Type===v?"selected":""}>${v}</option>`).join("")}
+            </select>
+          </td>
+          <td class="field ${isExample ? "example" : ""} ${isWarn ? "warn" : ""}">
+            <input type="text" data-act-id="${a._id}" data-act-field="Notes" value="${escapeAttr(a.Notes)}"/>
+          </td>
+          <td>${badge}</td>
+        </tr>
+      `;
+    }).join("");
+
+    el.tblActivities.innerHTML = th + `<tbody>${rows}</tbody>` + unitDatalist(units);
+  }
+
+  function renderEFTable() {
+    const categories = state.categories || [];
+    const search = (state.ui.efSearch || "").trim().toLowerCase();
+
+    const efRows = state.efDatabase.map(r => ({...r}));
+    const filtered = !search ? efRows : efRows.filter(r => {
+      const joined = [
+        r.EF_ID, r.Category, r.Subcategory, r.Activity_Unit, r.EF_kgCO2e_per_unit,
+        r.Region, r.Scope, r.Source, r.Year, r.URL, r.Date_Accessed, r.Status, r.Notes
+      ].map(x => (x ?? "").toString().toLowerCase()).join(" | ");
+      return joined.includes(search);
+    });
+
+    el.efSearch.value = state.ui.efSearch || "";
+
+    const dupInfo = getDuplicateEfIds();
+    const dupSet = new Set(dupInfo.duplicates);
+
+    const th = `
+      <thead>
+        <tr>
+          <th class="center nowrap">Sel</th>
+          <th class="nowrap">EF_ID (unique)</th>
+          <th class="nowrap">Category</th>
+          <th class="nowrap">Subcategory</th>
+          <th class="nowrap">Activity_Unit (EF Unit)</th>
+          <th class="nowrap right">EF_kgCO2e_per_unit</th>
+          <th class="nowrap">Region</th>
+          <th class="nowrap">Scope</th>
+          <th class="nowrap">Source</th>
+          <th class="nowrap">Year</th>
+          <th class="nowrap">URL</th>
+          <th class="nowrap">Date_Accessed</th>
+          <th class="nowrap">Status</th>
+          <th class="nowrap">Notes</th>
+        </tr>
+      </thead>
+    `;
+
+    const rows = filtered.map(r => {
+      const isDup = dupSet.has((r.EF_ID ?? "").toString());
+      const isPlaceholder = safeLower(r.Status) === "placeholder";
+      const needsRef = !(r.Source && r.Year && r.URL && r.Date_Accessed && r.Status);
+      const warn = isDup || needsRef;
+
+      const badge = isDup
+        ? `<span class="badge bad">Duplicate EF_ID</span>`
+        : (needsRef
+          ? `<span class="badge mid">Missing ref fields</span>`
+          : (isPlaceholder ? `<span class="badge mid">Placeholder</span>` : `<span class="badge ok">OK</span>`));
+
+      return `
+        <tr>
+          <td class="center">
+            <input type="checkbox" data-select="ef" data-id="${r._id}" ${state.ui.selectedEfRowIds.includes(r._id) ? "checked" : ""}/>
+          </td>
+
+          <td class="field ${warn ? "warn":""}">
+            <div class="cell">
+              <input type="text" data-ef-row-id="${r._id}" data-ef-field="EF_ID" value="${escapeAttr(r.EF_ID)}" />
+              <div class="mini">${badge}</div>
+            </div>
+          </td>
+
+          <td class="field ${warn ? "warn":""}">
+            <select data-ef-row-id="${r._id}" data-ef-field="Category">
+              ${categories.map(c => `<option ${r.Category===c?"selected":""}>${escapeHtml(c)}</option>`).join("")}
+            </select>
+          </td>
+
+          <td class="field ${warn ? "warn":""}">
+            <input type="text" data-ef-row-id="${r._id}" data-ef-field="Subcategory" value="${escapeAttr(r.Subcategory)}" />
+          </td>
+
+          <td class="field ${warn ? "warn":""}">
+            <input type="text" data-ef-row-id="${r._id}" data-ef-field="Activity_Unit" value="${escapeAttr(r.Activity_Unit)}" placeholder="e.g., kWh, kg, tonne-km" />
+          </td>
+
+          <td class="field ${warn ? "warn":""}">
+            <input class="right" type="number" step="0.000001" data-ef-row-id="${r._id}" data-ef-field="EF_kgCO2e_per_unit" value="${escapeAttr(r.EF_kgCO2e_per_unit)}" />
+          </td>
+
+          <td class="field ${warn ? "warn":""}">
+            <input type="text" data-ef-row-id="${r._id}" data-ef-field="Region" value="${escapeAttr(r.Region)}" />
+          </td>
+
+          <td class="field ${warn ? "warn":""}">
+            <input type="text" data-ef-row-id="${r._id}" data-ef-field="Scope" value="${escapeAttr(r.Scope)}" placeholder="Scope 1 / 2 / 3" />
+          </td>
+
+          <td class="field ${warn ? "warn":""}">
+            <input type="text" data-ef-row-id="${r._id}" data-ef-field="Source" value="${escapeAttr(r.Source)}" placeholder="Source name" />
+          </td>
+
+          <td class="field ${warn ? "warn":""}">
+            <input type="number" step="1" min="1900" max="2100" data-ef-row-id="${r._id}" data-ef-field="Year" value="${escapeAttr(r.Year)}" />
+          </td>
+
+          <td class="field ${warn ? "warn":""}">
+            <input type="text" data-ef-row-id="${r._id}" data-ef-field="URL" value="${escapeAttr(r.URL)}" placeholder="https://…" />
+          </td>
+
+          <td class="field ${warn ? "warn":""}">
+            <input type="date" data-ef-row-id="${r._id}" data-ef-field="Date_Accessed" value="${escapeAttr(r.Date_Accessed)}" />
+          </td>
+
+          <td class="field ${warn ? "warn":""}">
+            <select data-ef-row-id="${r._id}" data-ef-field="Status">
+              ${["Approved","Placeholder"].map(v => `<option ${r.Status===v?"selected":""}>${v}</option>`).join("")}
+            </select>
+          </td>
+
+          <td class="field ${warn ? "warn":""}">
+            <input type="text" data-ef-row-id="${r._id}" data-ef-field="Notes" value="${escapeAttr(r.Notes)}" />
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    el.tblEF.innerHTML = th + `<tbody>${rows}</tbody>`;
+  }
+
+  function renderEFValidation() {
+    const { duplicates, emptyIds } = getDuplicateEfIds();
+    const missingRefRows = state.efDatabase.filter(r => !(r.Source && r.Year && r.URL && r.Date_Accessed && r.Status));
+    const placeholderCount = state.efDatabase.filter(r => safeLower(r.Status) === "placeholder").length;
+
+    const linesUsingMissingEf = (() => {
+      const efIds = new Set(state.efDatabase.map(r => (r.EF_ID ?? "").toString()));
+      const used = state.activities
+        .filter(a => (a.Include ?? "").toString().trim().toUpperCase() === "Y")
+        .filter(a => a.EF_ID && !efIds.has((a.EF_ID ?? "").toString()))
+        .length;
+      return used;
+    })();
+
+    const parts = [];
+    parts.push(`<div><b>EF rows:</b> ${state.efDatabase.length}</div>`);
+    parts.push(`<div><b>Duplicate EF_IDs:</b> ${duplicates.length ? `<span class="badge bad">${duplicates.length}</span>` : `<span class="badge ok">0</span>`}</div>`);
+    if (duplicates.length) parts.push(`<div class="tiny">Duplicates: ${duplicates.map(escapeHtml).join(", ")}</div>`);
+    parts.push(`<div><b>Blank EF_ID rows:</b> ${emptyIds ? `<span class="badge bad">${emptyIds}</span>` : `<span class="badge ok">0</span>`}</div>`);
+    parts.push(`<div><b>Rows missing ref fields:</b> ${missingRefRows.length ? `<span class="badge mid">${missingRefRows.length}</span>` : `<span class="badge ok">0</span>`}</div>`);
+    parts.push(`<div><b>Placeholder EFs:</b> ${placeholderCount ? `<span class="badge mid">${placeholderCount}</span>` : `<span class="badge ok">0</span>`}</div>`);
+    parts.push(`<div><b>Included lines with EF_ID not found:</b> ${linesUsingMissingEf ? `<span class="badge bad">${linesUsingMissingEf}</span>` : `<span class="badge ok">0</span>`}</div>`);
+
+    el.efValidationPanel.innerHTML = parts.join("");
+  }
+
+  function renderCalc(derived) {
+    const th = `
+      <thead>
+        <tr>
+          <th class="nowrap">Line_ID</th>
+          <th class="nowrap">Include</th>
+          <th class="nowrap">Category</th>
+          <th class="nowrap">Activity_Name</th>
+          <th class="nowrap right">Quantity</th>
+          <th class="nowrap">Activity_Unit</th>
+          <th class="nowrap">EF_ID</th>
+          <th class="nowrap">EF_Unit</th>
+          <th class="nowrap right">EF_value</th>
+          <th class="nowrap right">UnitConv_Mult</th>
+          <th class="nowrap right">Qty_in_EF_Unit</th>
+          <th class="nowrap right">Emissions_kgCO2e</th>
+          <th class="nowrap">QA_Flag</th>
+        </tr>
+      </thead>
+    `;
+
+    const rows = derived.map(a => {
+      const c = a.__calc;
+      const include = (a.Include ?? "").toString().trim().toUpperCase();
+      const qa = c.qa || "";
+      const isOk = qa === "OK";
+      const badge = !qa ? `<span class="tiny">—</span>`
+        : (isOk ? `<span class="badge ok">OK</span>`
+          : (qa === "EF Placeholder" ? `<span class="badge mid">${escapeHtml(qa)}</span>` : `<span class="badge bad">${escapeHtml(qa)}</span>`));
+
+      const emissionsDisplay = (include !== "Y") ? "—" : (Number.isFinite(c.emissionsKg) ? fmt(c.emissionsKg, 3) : "—");
+
+      return `
+        <tr>
+          <td class="nowrap">${escapeHtml(a.Line_ID)}</td>
+          <td class="nowrap">${escapeHtml(include || "")}</td>
+          <td class="nowrap">${escapeHtml(a.Category || "")}</td>
+          <td>${escapeHtml(a.Activity_Name || "")}</td>
+          <td class="right">${include==="Y" && Number.isFinite(num(a.Quantity)) ? fmt(num(a.Quantity), 4) : "—"}</td>
+          <td class="nowrap">${escapeHtml(a.Activity_Unit || "")}</td>
+          <td class="nowrap">${escapeHtml(a.EF_ID || "")}</td>
+          <td class="nowrap">${escapeHtml(c.efUnit || "")}</td>
+          <td class="right">${include==="Y" && Number.isFinite(c.efValue) ? fmt(c.efValue, 6) : "—"}</td>
+          <td class="right">${include==="Y" && Number.isFinite(c.mult) ? fmt(c.mult, 8) : "—"}</td>
+          <td class="right">${include==="Y" && Number.isFinite(c.qtyInEfUnit) ? fmt(c.qtyInEfUnit, 6) : "—"}</td>
+          <td class="right">${emissionsDisplay}</td>
+          <td>${badge}</td>
+        </tr>
+      `;
+    }).join("");
+
+    el.tblCalc.innerHTML = th + `<tbody>${rows}</tbody>`;
+  }
+
+  function renderDashboard(calc) {
+    const rule = state.ui.includeNonOkTotals ? "Include=Y & QA present (includes non-OK)" : "OK lines only";
+    el.dashTotalRule.textContent = rule;
+
+    el.dashTotalKg.textContent = fmt0(calc.totalKg);
+    el.dashTotalT.textContent = fmt(calc.totalT, 3);
+    el.dashIncluded.textContent = fmt0(calc.includedCount);
+    el.dashIssues.textContent = fmt0(calc.issuesCount);
+
+    // Category table
+    const total = calc.totalKg || 0;
+    const th = `
+      <thead>
+        <tr>
+          <th class="nowrap">Category</th>
+          <th class="nowrap right">Emissions (kgCO2e)</th>
+          <th class="nowrap right">Share %</th>
+        </tr>
+      </thead>
+    `;
+
+    const body = (calc.categories.length ? calc.categories : [{Category:"—", Emissions:0}]).map(r => {
+      const share = total > 0 ? (r.Emissions / total * 100) : 0;
+      return `
+        <tr>
+          <td class="nowrap">${escapeHtml(r.Category)}</td>
+          <td class="right">${fmt(r.Emissions, 3)}</td>
+          <td class="right">${fmt(share, 2)}%</td>
+        </tr>
+      `;
+    }).join("");
+
+    el.tblByCategory.innerHTML = th + `<tbody>${body}</tbody>`;
+
+    // Pie chart
+    renderPie(calc.categories, total, rule);
+  }
+
+  function renderPie(categories, total, rule) {
+    const labels = categories.filter(x => x.Emissions > 0).map(x => x.Category);
+    const values = categories.filter(x => x.Emissions > 0).map(x => x.Emissions);
+
+    if (pieChart) {
+      pieChart.destroy();
+      pieChart = null;
+    }
+
+    if (!values.length || total <= 0) {
+      el.pieNote.textContent = `No in-scope emissions to chart (${rule}).`;
+      const ctx = el.pieCanvas.getContext("2d");
+      ctx.clearRect(0,0,el.pieCanvas.width, el.pieCanvas.height);
+      return;
+    }
+
+    el.pieNote.textContent = `Shares based on ${rule}. Total: ${fmt(total, 3)} kgCO2e.`;
+
+    const palette = [
+      "#1f78d1","#5cc8ff","#2ca58d","#f4b942","#ef476f",
+      "#8338ec","#3a86ff","#06d6a0","#ff9f1c","#118ab2"
+    ];
+
+    pieChart = new Chart(el.pieCanvas, {
+      type: "pie",
+      data: {
+        labels,
+        datasets: [{
+          data: values,
+          backgroundColor: labels.map((_,i) => palette[i % palette.length]),
+          borderColor: "#ffffff",
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { position: "bottom", labels: { boxWidth: 14, boxHeight: 14, padding: 14 } },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => {
+                const v = ctx.parsed || 0;
+                const pct = total > 0 ? (v/total*100) : 0;
+                return ` ${ctx.label}: ${fmt(v,3)} kgCO2e (${fmt(pct,2)}%)`;
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  function renderConversions() {
+    const th = `
+      <thead>
+        <tr>
+          <th class="center nowrap">Sel</th>
+          <th class="nowrap">From Unit</th>
+          <th class="nowrap">To Unit</th>
+          <th class="nowrap right">Multiplier</th>
+          <th class="nowrap">Notes</th>
+          <th class="nowrap">Key</th>
+        </tr>
+      </thead>
+    `;
+
+    const rows = state.conversions.map(c => {
+      const m = num(c.multiplier);
+      const bad = !(c.fromUnit && c.toUnit && Number.isFinite(m) && m > 0);
+      const key = (c.fromUnit && c.toUnit) ? `${c.fromUnit}→${c.toUnit}` : "—";
+
+      return `
+        <tr>
+          <td class="center">
+            <input type="checkbox" data-select="conv" data-id="${c._id}" ${state.ui.selectedConvIds.includes(c._id) ? "checked" : ""}/>
+          </td>
+          <td class="field ${bad ? "warn":""}">
+            <input type="text" data-conv-id="${c._id}" data-conv-field="fromUnit" value="${escapeAttr(c.fromUnit)}" placeholder="e.g., kg" />
+          </td>
+          <td class="field ${bad ? "warn":""}">
+            <input type="text" data-conv-id="${c._id}" data-conv-field="toUnit" value="${escapeAttr(c.toUnit)}" placeholder="e.g., tonnes" />
+          </td>
+          <td class="field ${bad ? "warn":""}">
+            <input class="right" type="number" step="0.00000001" data-conv-id="${c._id}" data-conv-field="multiplier" value="${escapeAttr(c.multiplier)}" placeholder="e.g., 0.001" />
+          </td>
+          <td class="field">
+            <input type="text" data-conv-id="${c._id}" data-conv-field="notes" value="${escapeAttr(c.notes)}" />
+          </td>
+          <td class="nowrap">${escapeHtml(key)}</td>
+        </tr>
+      `;
+    }).join("");
+
+    el.tblConv.innerHTML = th + `<tbody>${rows}</tbody>`;
+  }
+
+  /* =========================
+     State updates
+     ========================= */
+
+  function setByPath(path, value) {
+    // path like "project.eventName"
+    const parts = path.split(".");
+    let obj = state;
+    for (let i=0;i<parts.length-1;i++){
+      obj = obj[parts[i]];
+      if (!obj) return;
+    }
+    obj[parts.at(-1)] = value;
+
+    // Small cross-binding: header pill & event name update is in render()
+    saveAndRender();
+  }
+
+  function toggleSelected(kind, id, checked) {
+    const key = kind === "activity" ? "selectedActivityIds" : kind === "ef" ? "selectedEfRowIds" : "selectedConvIds";
+    const arr = new Set(state.ui[key] || []);
+    if (checked) arr.add(id); else arr.delete(id);
+    state.ui[key] = [...arr];
+    saveAndRender();
+  }
+
+  function updateActivityField(id, field, inputEl) {
+    const row = state.activities.find(a => a._id === id);
+    if (!row) return;
+
+    if (field === "Quantity" || field === "Line_ID") {
+      row[field] = (inputEl.value === "" ? "" : Number(inputEl.value));
+    } else {
+      row[field] = clampStr(inputEl.value);
+    }
+
+    // If user types a new category directly (unlikely because dropdown),
+    // ensure it is registered (update-safe).
+    if (field === "Category") addCategory(row[field]);
+
+    saveAndRender();
+  }
+
+  function updateEfField(id, field, inputEl) {
+    const row = state.efDatabase.find(r => r._id === id);
+    if (!row) return;
+
+    if (field === "EF_kgCO2e_per_unit" || field === "Year") {
+      row[field] = (inputEl.value === "" ? "" : Number(inputEl.value));
+    } else {
+      row[field] = clampStr(inputEl.value);
+    }
+
+    // If EF category edited to a new label, register it
+    if (field === "Category") addCategory(row[field]);
+
+    saveAndRender();
+  }
+
+  function updateConvField(id, field, inputEl) {
+    const row = state.conversions.find(c => c._id === id);
+    if (!row) return;
+
+    if (field === "multiplier") {
+      row[field] = (inputEl.value === "" ? "" : Number(inputEl.value));
+    } else {
+      row[field] = clampStr(inputEl.value);
+    }
+    saveAndRender();
+  }
+
+  function addCategory(cat) {
+    const v = clampStr(cat).trim();
+    if (!v) return;
+    const exists = (state.categories || []).some(c => c.toLowerCase() === v.toLowerCase());
+    if (!exists) state.categories.push(v);
+  }
+
+  /* =========================
+     Validation helpers
+     ========================= */
+
+  function getDuplicateEfIds() {
+    const counts = new Map();
+    let emptyIds = 0;
+    for (const r of state.efDatabase) {
+      const id = (r.EF_ID ?? "").toString();
+      if (!id.trim()) { emptyIds++; continue; }
+      counts.set(id, (counts.get(id) || 0) + 1);
+    }
+    const duplicates = [...counts.entries()].filter(([,n]) => n > 1).map(([id]) => id);
+    return { duplicates, emptyIds };
+  }
+
+  function collectEfIds() {
+    // show only unique, stable list in dropdown
+    const ids = [];
+    const seen = new Set();
+    for (const r of state.efDatabase) {
+      const id = (r.EF_ID ?? "").toString().trim();
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      ids.push(id);
+    }
+    return ids.sort((a,b) => a.localeCompare(b));
+  }
+
+  function collectKnownUnits() {
+    const set = new Set();
+    for (const c of state.conversions) {
+      if (c.fromUnit) set.add(c.fromUnit);
+      if (c.toUnit) set.add(c.toUnit);
+    }
+    for (const r of state.efDatabase) {
+      if (r.Activity_Unit) set.add(r.Activity_Unit);
+    }
+    for (const a of state.activities) {
+      if (a.Activity_Unit) set.add(a.Activity_Unit);
+    }
+    return [...set].filter(Boolean).sort((a,b)=>a.localeCompare(b));
+  }
+
+  function unitDatalist(units) {
+    return `
+      <datalist id="unitList">
+        ${units.map(u => `<option value="${escapeAttr(u)}"></option>`).join("")}
+      </datalist>
+    `;
+  }
+
+  /* =========================
+     Persistence
+     ========================= */
+
+  let saveTimer = null;
+  function saveAndRender(force=false) {
+    if (force) {
+      saveState();
+      render();
+      return;
+    }
+    render();
+    // Debounced save
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => saveState(), 150);
+  }
+
+  function saveState() {
+    try{
+      localStorage.setItem(LS_KEY, JSON.stringify(state));
+    } catch(err) {
+      console.warn("localStorage save failed", err);
+    }
+  }
+
+  function loadState() {
+    try{
+      const raw = localStorage.getItem(LS_KEY);
+      if (!raw) return defaultState();
+      const obj = JSON.parse(raw);
+      return validateAndNormalizeImportedState(obj, { soft: true });
+    } catch {
+      return defaultState();
+    }
+  }
+
+  function validateAndNormalizeImportedState(obj, opts={}) {
+    const soft = !!opts.soft;
+
+    // Basic shape validation; if missing critical keys, fallback to default (unless soft).
+    const base = defaultState();
+
+    const isObj = (x) => x && typeof x === "object" && !Array.isArray(x);
+
+    if (!isObj(obj)) return base;
+
+    // Shallow merge + normalize arrays
+    const out = deepClone(base);
+
+    out.ui = { ...out.ui, ...(isObj(obj.ui) ? obj.ui : {}) };
+    out.project = { ...out.project, ...(isObj(obj.project) ? obj.project : {}) };
+    out.assumptions = { ...out.assumptions, ...(isObj(obj.assumptions) ? obj.assumptions : {}) };
+
+    out.categories = Array.isArray(obj.categories) ? obj.categories.map(x => clampStr(x).trim()).filter(Boolean) : out.categories;
+    // Ensure base categories always present
+    for (const c of BASE_CATEGORIES) {
+      if (!out.categories.some(x => x.toLowerCase() === c.toLowerCase())) out.categories.push(c);
+    }
+
+    out.conversions = Array.isArray(obj.conversions) ? obj.conversions.map(c => ({
+      _id: (c && c._id) ? c._id : uid(),
+      fromUnit: clampStr(c?.fromUnit ?? ""),
+      toUnit: clampStr(c?.toUnit ?? ""),
+      multiplier: (c?.multiplier === "" ? "" : (Number.isFinite(Number(c?.multiplier)) ? Number(c.multiplier) : c?.multiplier ?? "")),
+      notes: clampStr(c?.notes ?? "")
+    })) : out.conversions;
+
+    out.efDatabase = Array.isArray(obj.efDatabase) ? obj.efDatabase.map(r => ({
+      _id: (r && r._id) ? r._id : uid(),
+      EF_ID: clampStr(r?.EF_ID ?? ""),
+      Category: clampStr(r?.Category ?? out.categories[0] ?? "Other"),
+      Subcategory: clampStr(r?.Subcategory ?? ""),
+      Activity_Unit: clampStr(r?.Activity_Unit ?? ""),
+      EF_kgCO2e_per_unit: (r?.EF_kgCO2e_per_unit === "" ? "" : (Number.isFinite(Number(r?.EF_kgCO2e_per_unit)) ? Number(r.EF_kgCO2e_per_unit) : r?.EF_kgCO2e_per_unit ?? "")),
+      Region: clampStr(r?.Region ?? ""),
+      Scope: clampStr(r?.Scope ?? ""),
+      Source: clampStr(r?.Source ?? ""),
+      Year: (r?.Year === "" ? "" : (Number.isFinite(Number(r?.Year)) ? Number(r.Year) : r?.Year ?? "")),
+      URL: clampStr(r?.URL ?? ""),
+      Date_Accessed: clampStr(r?.Date_Accessed ?? ""),
+      Status: clampStr(r?.Status ?? "Placeholder") || "Placeholder",
+      Notes: clampStr(r?.Notes ?? "")
+    })) : out.efDatabase;
+
+    out.activities = Array.isArray(obj.activities) ? obj.activities.map(a => ({
+      _id: (a && a._id) ? a._id : uid(),
+      Line_ID: (a?.Line_ID === "" ? "" : (Number.isFinite(Number(a?.Line_ID)) ? Number(a.Line_ID) : a?.Line_ID ?? "")),
+      Selected: false,
+      Include: (["Y","N"].includes((a?.Include ?? "").toString().trim().toUpperCase())) ? (a.Include ?? "Y").toString().trim().toUpperCase() : "Y",
+      Category: clampStr(a?.Category ?? out.categories[0] ?? "Other"),
+      Subcategory: clampStr(a?.Subcategory ?? ""),
+      Activity_Name: clampStr(a?.Activity_Name ?? ""),
+      Quantity: (a?.Quantity === "" ? "" : (Number.isFinite(Number(a?.Quantity)) ? Number(a.Quantity) : a?.Quantity ?? "")),
+      Activity_Unit: clampStr(a?.Activity_Unit ?? ""),
+      EF_ID: clampStr(a?.EF_ID ?? ""),
+      Data_Type: ["Actual","Estimated","Example"].includes((a?.Data_Type ?? "").toString()) ? a.Data_Type : "Actual",
+      Notes: clampStr(a?.Notes ?? "")
+    })) : out.activities;
+
+    // Register categories mentioned in imported rows
+    for (const r of out.efDatabase) addCategoryLocal(out, r.Category);
+    for (const a of out.activities) addCategoryLocal(out, a.Category);
+
+    // Active tab sanity
+    const allowedTabs = new Set(["tab-input","tab-ef","tab-calc","tab-dash","tab-assum"]);
+    if (!allowedTabs.has(out.ui.activeTab)) out.ui.activeTab = "tab-input";
+
+    // Selection arrays sanitize
+    out.ui.selectedActivityIds = Array.isArray(out.ui.selectedActivityIds) ? out.ui.selectedActivityIds.filter(Boolean) : [];
+    out.ui.selectedEfRowIds = Array.isArray(out.ui.selectedEfRowIds) ? out.ui.selectedEfRowIds.filter(Boolean) : [];
+    out.ui.selectedConvIds = Array.isArray(out.ui.selectedConvIds) ? out.ui.selectedConvIds.filter(Boolean) : [];
+
+    if (!soft) {
+      // hard checks (if needed later)
+    }
+
+    return out;
+
+    function addCategoryLocal(s, cat) {
+      const v = (cat ?? "").toString().trim();
+      if (!v) return;
+      if (!s.categories.some(x => x.toLowerCase() === v.toLowerCase())) s.categories.push(v);
+    }
+  }
+
+  /* =========================
+     Export helpers
+     ========================= */
+
+  function exportJSON() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    downloadBlob(blob, `CFP_Booth_Model_v1_1_${safeFile(state.project.eventName)}.json`);
+  }
+
+  function exportSummaryCSV() {
+    const calc = computeAll();
+    const total = calc.totalKg || 0;
+    const rows = [
+      ["Metric","Value","Unit/Notes"],
+      ["Total CFP", total, "kgCO2e"],
+      ["Total CFP", total/1000, "tCO2e"],
+      ["Included lines (Include=Y)", calc.includedCount, "count"],
+      ["Lines with issues", calc.issuesCount, "count"],
+      ["Totals rule", state.ui.includeNonOkTotals ? "Include=Y & QA present" : "OK only", ""],
+      [],
+      ["Category","Emissions_kgCO2e","Share_%"]
+    ];
+
+    for (const r of calc.categories) {
+      const share = total > 0 ? (r.Emissions / total * 100) : 0;
+      rows.push([r.Category, r.Emissions, share]);
+    }
+
+    const csv = rows.map(r => r.map(csvCell).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    downloadBlob(blob, `CFP_Booth_Summary_${safeFile(state.project.eventName)}.csv`);
+  }
+
+  function csvCell(v) {
+    const s = (v ?? "").toString();
+    if (/[",\n]/.test(s)) return `"${s.replaceAll('"','""')}"`;
+    return s;
+  }
+
+  function safeFile(name) {
+    const s = (name ?? "Project").toString().trim() || "Project";
+    return s.replace(/[^\w\-]+/g, "_").slice(0,60);
+  }
+
+  function downloadBlob(blob, filename) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 300);
+  }
+
+  function fileToDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+  }
+
+  /* =========================
+     Utils: escape
+     ========================= */
+  function escapeHtml(s) {
+    return (s ?? "").toString()
+      .replaceAll("&","&amp;")
+      .replaceAll("<","&lt;")
+      .replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;")
+      .replaceAll("'","&#039;");
+  }
+  function escapeAttr(s) {
+    // safe for value=""
+    return escapeHtml((s ?? "").toString()).replaceAll("\n"," ");
+  }
+
+  /* =========================
+     Boot
+     ========================= */
+  // Keep sheet selection in URL hash
+  function syncHashToState() {
+    const h = (location.hash || "").replace("#","");
+    if (h && ["tab-input","tab-ef","tab-calc","tab-dash","tab-assum"].includes(h)) {
+      state.ui.activeTab = h;
+    }
+  }
+  window.addEventListener("hashchange", () => {
+    syncHashToState();
+    saveAndRender();
+  });
+
+  // On render, update hash
+  const origRender = render;
+  render = function(){
+    if (location.hash.replace("#","") !== state.ui.activeTab) {
+      history.replaceState(null, "", "#" + state.ui.activeTab);
+    }
+    origRender();
+  };
+
+  // Initial
+  syncHashToState();
+  saveAndRender(true);
+
+})();
+</script>
+</body>
+</html>
